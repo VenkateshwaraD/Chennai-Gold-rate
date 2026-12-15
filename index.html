@@ -442,14 +442,14 @@ function chart(points, metal) {
     chartDateLabels(points, g.fs, bottom, g.L, g.W, g.R) + '</svg>';
 }
 
-// A reading exists only when the shop posted a new rate. Latest update in each slot wins.
+// Carry rates into missing daily slots when the available readings show no change.
 function cell(price, isToday, slotStarted, metal) {
-  if (isLow(metal, price)) return '<td class="lowcell"><span class="low">' + fmt(price) + '</span></td>';
-  if (price != null) return '<td>' + fmt(price) + '</td>';
-  if (isToday) return '<td>' + (slotStarted ? NA("Not updated yet") : "—") + '</td>';
-  return '<td>' + NA("No update") + '</td>';
+    if (isLow(metal, price)) return '<td class="lowcell"><span class="low">' + fmt(price) + '</span></td>';
+    if (price != null) return '<td>' + fmt(price) + '</td>';
+    if (isToday) return '<td>' + (slotStarted ? NA("Not updated yet") : "-") + '</td>';
+    return '<td>' + NA("No update") + '</td>';
 }
-
+  
 function dailyRows(metal) {
   const days = {};
   const hist = DATA.history.filter(h => h.metal === metal);
