@@ -449,31 +449,35 @@ function cell(price, isToday, slotStarted, metal) {
     if (isToday) return '<td>' + (slotStarted ? NA("Not updated yet") : "-") + '</td>';
     return '<td>' + NA("No update") + '</td>';
 }
-  
+
 function dailyRows(metal) {
-  const days = {};
-  const hist = DATA.history.filter(h => h.metal === metal);
-  hist.forEach(h => {
-    const s = when(h), slot = s.hour < EVENING_HOUR ? "am" : "pm";
-    (days[s.date] = days[s.date] || {})[slot] = h.price;
-  });
-  const now = todayIst();
-  const first = hist.length ? hist.map(h => when(h).date).sort()[0] : now.date;
-  const rows = [];
-  for (let k = 0; k < TABLE_DAYS; k++) {
-    const d = addDays(now.date, -k);
-    if (d < first) break;
-    const a = (days[d] || {}).am, b = (days[d] || {}).pm, isToday = d === now.date;
-    let diff = "—";
-    if (a != null && b != null) {
-      const c = round2(b - a);
-      diff = c === 0 ? '<span class="flat">0</span>' :
-        '<span class="' + (c > 0 ? "up" : "down") + '">' + (c > 0 ? "+" : "−") + num(Math.abs(c)) + '</span>';
-    }
-    rows.push('<tr><td>' + dayLabel(d) + '</td>' + cell(a, isToday, true, metal) +
-      cell(b, isToday, now.hour >= EVENING_HOUR, metal) + '<td>' + diff + '</td></tr>');
-  }
-  return rows.join("");
+const days = {};
+const hist = DATA.history.filter(h => h.metal === metal);
+hist.forEach(h => {
+const s = when(h), slot = s.hour < EVENING_HOUR ? "am" : "pm";
+(days[s.date] = days[s.date] || {})[slot] = h.price;
+});
+const now = todayIst();
+const first = hist.length ? hist.map(h => when(h).date).sort()[0] : now.date;
+const rows = [];
+for (let k = 0; k < TABLE_DAYS; k++) {
+const d = addDays(now.date, -k);
+if (d < first) break;
+const day = days[d] || {}, isToday = d === now.date, latest = DATA.latest[metal] || {};
+const unchangedTodayRate = isToday && latest.price != null && latest.prev != null
+  && round2(latest.price - latest.prev) === 0 ? latest.price : null;
+const a = day.am ?? unchangedTodayRate;
+const b = day.pm ?? (unchangedTodayRate ?? (!isToday && a != null ? a : null));
+let diff = "-";
+if (a != null && b != null) {
+const c = round2(b - a);
+diff = c === 0 ? '<span class="flat">0</span>' :
+  '<span class="' + (c > 0 ? "up" : "down") + '">' + (c > 0 ? "+" : "−") + num(Math.abs(c)) + '</span>';
+}
+rows.push('<tr><td class="text">' + dayLabel(d) + '</td>' + cell(a, isToday, true, metal) + 
+          cell(b, isToday, now.hour >= EVENING_HOUR, metal) + '<td>' + diff + '</td></tr>');
+}
+return rows.join("");
 }
 
 function tabs(selected) {
